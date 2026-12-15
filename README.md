@@ -1,8 +1,14 @@
 # Quản lý tồn tại lưới điện
 
-Giao diện web 1.25.0 dành cho việc ghi nhận và theo dõi tồn tại lưới điện theo tài khoản, vai trò và phạm vi được cấp.
+Giao diện web 1.26.0 dành cho việc ghi nhận và theo dõi tồn tại lưới điện theo tài khoản, vai trò và phạm vi được cấp.
 
 [Cài Android hoặc iPhone](https://dlthoibinh.github.io/qltt-luoi-dien/install.html) · [Mở ứng dụng](https://dlthoibinh.github.io/qltt-luoi-dien/).
+
+## Tìm trạm và chỉ đường
+
+Trên Android **2.35.0** và web **1.26.0**, chọn **Trạm** trên bản đồ để tìm theo mã hoặc tên, kể cả khi gõ không dấu. Chọn một trạm để mở chỉ đường bằng Google Maps. Ghim có chấm trắng khi trạm đã có thông tin chi tiết, chấm vàng khi chưa có. Chạm cụm số để xem các trạm gần nhau.
+
+Khi mở bản đồ và bật lớp trạm, ứng dụng kiểm tra thay đổi khoảng 150 giây một lần. Việc kéo hay phóng to bản đồ không gửi thêm yêu cầu lấy trạm. Chỉ các trạm có tọa độ hợp lệ trong phạm vi tài khoản mới hiện lên.
 
 ## Cập nhật Android
 

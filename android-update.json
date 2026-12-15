@@ -2,15 +2,16 @@
   "schemaVersion": 1,
   "channel": "stable",
   "applicationId": "vn.qlsc.luoidien",
-  "versionCode": 234002,
-  "versionName": "2.34.2",
+  "versionCode": 235000,
+  "versionName": "2.35.0",
   "minSdk": 26,
-  "apkUrl": "https://dlthoibinh.github.io/qltt-luoi-dien/downloads/QLTT_ANDROID_2.34.2.apk",
-  "sha256": "180a615cff2c1a829186b1390184e66ce2771ce21b271747b7d55f39925f47ea",
-  "sizeBytes": 20478817,
+  "apkUrl": "https://dlthoibinh.github.io/qltt-luoi-dien/downloads/QLTT_ANDROID_2.35.0.apk",
+  "sha256": "ddcd169f2a6106f99bd855f9f01f0d3ac989f6f42bf860e91622e54eaf159b87",
+  "sizeBytes": 20381007,
   "notes": [
-    "Hạ cụm 5 nút bản đồ bên phải xuống gần mép dưới để dễ thao tác.",
-    "Giữ thứ tự Danh sách, hiện điểm, vị trí, làm mới và bật/tắt tên; cache và cách tải dữ liệu giữ nguyên."
+    "Mở Trạm để tìm theo tên hoặc mã, xem vị trí và chỉ đường bằng Google Maps.",
+    "Trạm gần nhau được gom nhóm. Bản đồ tự kiểm tra cập nhật theo đơn vị khi đang mở.",
+    "Có thể ẩn trạm hoặc tên trạm. Giữ thao tác chọn điểm tồn tại và ghi nhận vị trí."
   ],
-  "publishedAt": "2026-10-15T12:50:00Z"
+  "publishedAt": "2026-12-15T00:38:21Z"
 }
