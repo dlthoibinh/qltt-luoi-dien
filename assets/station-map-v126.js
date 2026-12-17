@@ -202,6 +202,89 @@ function button(parent, label, cls, name, click) {
   return node;
 }
 
+
+const QLTT_IMAGERY = 'https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless_3857/default/GoogleMapsCompatible/{z}/{y}/{x}.jpg';
+// Keep this switch independent of session, station data and map camera.
+function installBasemap(L,map,root,bar) {
+  const pane='qlttSatellite';
+  const target=map.getPane(pane)||map.createPane(pane);
+  Object.assign(target.style,{zIndex:'205',pointerEvents:'none'});
+  const picker=element('div','qst-basemap-picker');
+  const trigger=element('button','qst-basemap-trigger','Kiểu bản đồ');
+  trigger.type='button'; trigger.setAttribute('aria-expanded','false');
+  const options=element('div','qst-basemap-options');
+  options.hidden=true; options.setAttribute('role','group');
+  options.setAttribute('aria-label','Kiểu bản đồ');
+  const road=element('button',null,'Đường phố');
+  const satellite=element('button',null,'Vệ tinh');
+  const message=element('div','qst-basemap-message');
+  message.hidden=true; message.setAttribute('role','status');
+  road.type=satellite.type='button';
+  options.append(road,satellite); picker.append(trigger,options,message); bar.append(picker);
+  L.DomEvent.disableClickPropagation(picker);
+  L.DomEvent.disableScrollPropagation(picker);
+  const credit='<a href="https://cloudless.eox.at/" target="_blank" rel="noopener noreferrer">EOxCloudless</a> by <a href="https://eox.at/" target="_blank" rel="noopener noreferrer">EOX IT Services GmbH</a> (Contains modified Copernicus Sentinel data 2016)';
+  let imagery=null, timer, messageTimer;
+  function menu(open) {
+    options.hidden=!open; trigger.setAttribute('aria-expanded',String(open));
+  }
+  function sync() {
+    trigger.textContent=imagery?'Vệ tinh':'Kiểu bản đồ';
+    trigger.setAttribute('aria-label','Kiểu bản đồ: '+(imagery?'Vệ tinh':'Đường phố'));
+    road.setAttribute('aria-pressed',String(!imagery));
+    satellite.setAttribute('aria-pressed',String(!!imagery));
+  }
+  function notice(text) {
+    clearTimeout(messageTimer); message.textContent=text; message.hidden=!text;
+    if (text) messageTimer=setTimeout(()=>{message.hidden=true},4500);
+  }
+  function street(error=false) {
+    clearTimeout(timer);
+    const previous=imagery; imagery=null;
+    if (previous) { previous.off('tileload tileerror loading load'); if(map.hasLayer(previous))map.removeLayer(previous); }
+    sync();
+    notice(error?'Không tải được ảnh vệ tinh. Đang dùng bản đồ đường phố.':'');
+  }
+  function start() {
+    menu(false); trigger.focus();
+    if (imagery) return;
+    if (navigator.onLine===false) {street(true); return;}
+    notice('');
+    const layer=L.tileLayer(QLTT_IMAGERY,{pane,attribution:credit,maxNativeZoom:13,maxZoom:map.getMaxZoom(),
+      keepBuffer:1,updateWhenIdle:true,updateWhenZooming:false,referrerPolicy:'no-referrer'});
+    imagery=layer; let currentSuccess=false;
+    const arm=()=>{
+      clearTimeout(timer); currentSuccess=false;
+      timer=setTimeout(()=>{if(imagery===layer&&!currentSuccess)street(true)},8500);
+    };
+    layer.on('loading',arm);
+    layer.on('tileload',()=>{if(imagery===layer){currentSuccess=true;clearTimeout(timer);}});
+    layer.on('load',()=>{if(!currentSuccess)queueMicrotask(()=>{if(imagery===layer&&!currentSuccess)street(true);});});
+    arm(); sync();
+    try {layer.addTo(map);} catch {street(true);}
+  }
+  function outside(e) { if(!options.hidden&&!picker.contains(e.target))menu(false); }
+  function offline() { if(imagery)street(true); }
+  trigger.addEventListener('click',()=>menu(options.hidden));
+  picker.addEventListener('keydown',e=>{if(e.key==='Escape'&&!options.hidden){menu(false);trigger.focus();e.stopPropagation();}});
+  road.addEventListener('click',()=>{street();menu(false);trigger.focus();});
+  satellite.addEventListener('click',start);
+  document.addEventListener('pointerdown',outside,true);
+  window.addEventListener('offline',offline);
+  sync();
+  return ()=>{document.removeEventListener('pointerdown',outside,true);window.removeEventListener('offline',offline);street();clearTimeout(messageTimer);picker.remove();};
+}
+const QLTT_BASEMAP_CSS = `
+  .qst-basemap-picker{position:relative;margin:0 3px 0 2px;border-left:1px solid #dce5ed}
+  .qst button.qst-basemap-trigger{font-weight:650;white-space:nowrap;padding:0 10px;min-width:84px}
+  .qst-basemap-options,.qst-basemap-message{position:absolute;z-index:12;right:0;top:calc(100% + 6px);width:155px;background:white;border:1px solid #dce5ed;border-radius:13px;box-shadow:0 3px 15px #193c5a37;padding:4px}
+  .qst-basemap-options button{display:flex;width:100%;justify-content:flex-start;border-radius:9px}
+  .qst-basemap-options button[aria-pressed="true"]{background:#e1eeff;color:#07559c;font-weight:700}
+  .qst-basemap-message{width:180px;font-size:12px;padding:9px}
+  .map-stage.qst-ready .map-corner-progress,.map-stage.qst-ready .map-corner-warning{left:auto;right:18px}
+  @media(max-width:390px){.qst button.qst-basemap-trigger{min-width:78px;font-size:12px;padding:0 7px}}
+`;
+
 export function installStations(L, map, request, onScopeReset, touched) {
   const container=map.getContainer(), stage=container.closest('.map-stage');
   if (!stage || !container.isConnected) return;
@@ -232,8 +315,9 @@ export function installStations(L, map, request, onScopeReset, touched) {
   legend.append(element('span','qst-ok','Có chi tiết'),element('span','qst-miss','Chưa có chi tiết'));
   const list = element('div','qst-results');
   sheet.append(header,entry,legend,list);
-  const css=element('style',null,STYLES);
+  const css=element('style',null,STYLES+QLTT_BASEMAP_CSS);
   root.append(css,bar,sheet); container.parentElement.append(root);
+  const disposeBasemap=installBasemap(L,map,root,bar);
 
   let points=[], revision='', subset=null, selected=null, popup;
   let disposed=false, generation=0, loading=false, failed=false, enabled=true;
@@ -430,7 +514,7 @@ export function installStations(L, map, request, onScopeReset, touched) {
     document.removeEventListener('visibilitychange',activity);
     document.removeEventListener('pointerdown',outside,true);
     window.removeEventListener('online',activity); window.removeEventListener('offline',activity);
-    clearData(); overlay.destroy(); root.remove(); stage.classList.remove('qst-ready');
+    clearData(); disposeBasemap(); overlay.destroy(); root.remove(); stage.classList.remove('qst-ready');
   };
 }
 const STYLES = `
